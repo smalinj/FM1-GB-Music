@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GB-1</title>
+  <meta name="description" content="GB-1: a playable Game Boy (DMG) sound-chip synthesizer in the browser.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="gb" id="app">
+    <header class="brand">
+      <h1>GB-1</h1>
+      <p class="tag">DMG sound-chip synth</p>
+      <a class="tag install-link" href="install.html">Install on an FM-1</a>
+    </header>
+
+    <section class="bezel" aria-label="Display">
+      <div class="bezel-top"><span class="led" id="led" title="Audio running"></span><span>DOT MATRIX WITH STEREO SOUND</span></div>
+      <div class="lcd">
+        <div class="lcd-row">
+          <span id="lcdNum">01</span>
+          <span id="lcdName" class="lcd-name">THIN LEAD</span>
+          <span id="lcdMode">AUTH</span>
+        </div>
+        <canvas id="scope" width="640" height="160" aria-label="Oscilloscope"></canvas>
+        <div class="meters" id="meters">
+          <div class="meter"><span>1</span><i></i></div>
+          <div class="meter"><span>2</span><i></i></div>
+          <div class="meter"><span>3</span><i></i></div>
+          <div class="meter"><span>4</span><i></i></div>
+        </div>
+        <div class="lcd-row small"><span id="lcdInfo">OCT 4</span><span id="lcdMidi">MIDI --</span></div>
+      </div>
+    </section>
+
+    <section class="panel transport" aria-label="Patch and play settings">
+      <div class="patch-nav">
+        <button class="pill" id="prevPatch" aria-label="Previous patch">&#9664;</button>
+        <select id="patchSelect" aria-label="Patch"></select>
+        <button class="pill" id="nextPatch" aria-label="Next patch">&#9654;</button>
+      </div>
+      <div class="row wrap">
+        <div class="seg" id="modeSeg" role="group" aria-label="Mode">
+          <button data-v="authentic" class="on">AUTHENTIC</button><button data-v="poly">POLY</button>
+        </div>
+        <label class="mini">VOICES
+          <select id="voices"><option>2</option><option>3</option><option>4</option><option selected>6</option><option>8</option></select>
+        </label>
+        <label class="mini check"><input type="checkbox" id="grit" checked> DMG GRIT</label>
+        <label class="mini check" title="Short sounds that confirm saves, loads and mode changes"><input type="checkbox" id="chirps" checked> CHIRPS</label>
+      </div>
+      <div class="row wrap">
+        <label class="mini grow">MASTER <input type="range" id="master" min="0" max="7" value="7"></label>
+        <div class="octave">
+          <button class="pill" id="octDown" aria-label="Octave down">OCT -</button>
+          <button class="pill" id="octUp" aria-label="Octave up">OCT +</button>
+        </div>
+        <button class="pill ab" id="panic" title="All notes off">PANIC</button>
+      </div>
+      <div class="row wrap">
+        <label class="mini grow">MIDI IN <select id="midiIn"><option value="">(off)</option></select></label>
+        <label class="mini">BEND <select id="bendRange"><option>1</option><option selected>2</option><option>7</option><option>12</option><option>24</option></select></label>
+      </div>
+      <div class="fm1-box" id="fm1Box" hidden>
+        <p class="fm1-status"><strong id="fm1Status">FM-1 connected</strong></p>
+        <p class="hint">Its keys and knobs play and edit this page. To hear only the browser, set LOCAL OFF on the FM-1:
+          GLO, GLO again (MASTER), knob 2. The FM-1's patch follows here as you edit on it.</p>
+        <div class="row wrap">
+          <button class="pill" id="fm1Pull" title="Read the patch playing on the FM-1">GET FM-1 PATCH</button>
+          <button class="pill" id="fm1Push" title="Play this patch on the FM-1 (not stored)">SEND TO FM-1</button>
+          <label class="mini">SLOT <input type="number" id="fm1Slot" min="1" max="128" value="1"></label>
+          <button class="pill" id="fm1Store" title="Store this patch in the FM-1's library slot and keep it in flash">STORE IN FM-1 SLOT</button>
+        </div>
+        <p class="hint" id="fm1Msg"></p>
+      </div>
+    </section>
+
+
+    <section class="keyboard-wrap" aria-label="Keyboard">
+      <div class="keyboard" id="keyboard"></div>
+      <p class="hint">Keys: Z S X D C V... and Q 2 W 3 E... &nbsp; Octave: - / = or Left / Right &nbsp; Patch: Up / Down</p>
+    </section>
+
+    <section class="panel seq" aria-label="Sequencer">
+      <div class="seq-head">
+        <h2>SEQUENCER</h2>
+        <div class="seg big-seg" id="seqMode" role="group" aria-label="Sequencer mode">
+          <button data-v="record" class="on">RECORD</button><button data-v="chain">CHAIN</button><button data-v="step">STEP</button>
+        </div>
+        <button class="pill ab" id="demoSong" title="Korobeiniki, arranged for GB-1: the demo chain, played (again: stop)">&#9654; DEMO SONG</button>
+      </div>
+
+      <div class="seq-pane" id="paneRecord">
+        <div class="slot-big"><span>TAKE SLOT</span><b id="takeSlotBig">1</b>
+          <button class="pill" id="takeSlotDown" aria-label="Previous take slot">&#9664;</button>
+          <select id="takeSlot" aria-label="Take slot"></select>
+          <button class="pill" id="takeSlotUp" aria-label="Next take slot">&#9654;</button>
+        </div>
+        <div class="row wrap">
+          <button class="pill ab rec-btn" id="recBtn" title="Arm, record, overdub">&#9679; REC</button>
+          <button class="pill" id="playBtn" title="Play or stop the take">&#9654; PLAY</button>
+          <button class="pill" id="newTakeBtn" title="Drop the loop and arm a new take (on the FM-1: hold REC)">NEW TAKE</button>
+          <div class="seg" id="loopSeg" role="group" aria-label="Loop or once">
+            <button data-v="loop" class="on">LOOP</button><button data-v="once">ONCE</button>
+          </div>
+          <button class="pill" id="undoBtn" title="Remove the last overdub">UNDO DUB</button>
+        </div>
+        <p class="rec-status" id="recStatus" aria-live="polite">NO TAKE</p>
+        <div class="row wrap">
+          <button class="pill" id="takeLoad">LOAD</button>
+          <button class="pill" id="takeSave">SAVE</button>
+          <button class="pill" id="takeClear">CLEAR SLOT</button>
+          <button class="pill" id="takeExport">EXPORT TAKE</button>
+          <label class="pill file">IMPORT TAKE<input type="file" id="takeImport" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="hint big-hint">LOAD the slot &nbsp; SAVE stores it &nbsp; REC records new</p>
+        <p class="hint">REC arms; recording starts with the first note. REC again closes the take and loops it, PLAY closes
+          it and stops. REC while it loops OVERDUBS a new layer; NEW TAKE drops the loop and starts over. SAVE over a kept
+          take, and CLEAR SLOT, ask first: press again within 3 seconds. 8 slots in this browser.</p>
+      </div>
+
+      <div class="seq-pane" id="paneChain" hidden>
+        <div class="slot-big"><span>CHAIN</span><b id="chainBankBig">1</b>
+          <select id="chainBank" aria-label="Chain slot"><option>1</option><option>2</option><option>3</option><option>4</option><option value="DEMO">DEMO</option></select>
+          <button class="pill" id="chainLoad">LOAD</button>
+          <button class="pill" id="chainSave">SAVE</button>
+        </div>
+        <div class="row wrap">
+          <button class="pill ab" id="chainPlay">&#9654; PLAY CHAIN</button>
+          <button class="pill" id="chainJump" title="The queued step (else the next) now">JUMP NOW</button>
+          <div class="seg" id="chainLoop" role="group" aria-label="Loop or once">
+            <button data-v="0" class="on">LOOP</button><button data-v="1">ONCE</button>
+          </div>
+          <div class="seg" id="chainQuant" role="group" aria-label="A queued step jumps at">
+            <button data-v="0" class="on">JUMP AT PASS END</button><button data-v="1">AT STEP END</button>
+          </div>
+        </div>
+        <p class="rec-status chain-status" id="chainStatus" aria-live="polite">STOPPED</p>
+        <div class="chain-follow" id="chainFollow" hidden>
+          <div class="row wrap"><span class="follow-name" id="followName"></span>
+            <button class="pill" id="followCopy" title="Copy this demo pattern into the pattern slot chosen under STEP (TO SLOT)">COPY TO MY SLOT</button></div>
+          <div class="grid follow" id="chainGrid" aria-label="The pattern playing"></div>
+        </div>
+        <ol class="chain-list" id="chainList"></ol>
+        <div class="row wrap">
+          <button class="pill" id="chainAdd">ADD STEP</button>
+          <button class="pill" id="chainDefault" title="Every kept take, in order, once each">ALL TAKES IN ORDER</button>
+        </div>
+        <p class="hint">A chain plays your saved takes and patterns in a row: each step is a slot (T1-T8 takes, P1-P8
+          patterns, D1-D8 the demo song's) and how many times it plays (a pattern's pass is its whole length). While
+          it plays, NEXT on a step queues it (live; the chain itself does not change); it jumps at the end of the
+          pass, or of the step, or at once with JUMP NOW. DEMO is the built-in song: read-only.</p>
+      </div>
+
+      <div class="seq-pane" id="paneStep" hidden>
+        <div class="row wrap">
+          <button class="pill ab" id="stepPlay">&#9654; PLAY</button>
+          <button class="pill" id="stepEntry" title="Keys write notes and move on">&#9679; ENTRY</button>
+          <button class="pill" id="stepRest" title="Rest (Backspace or [)">REST</button>
+          <button class="pill" id="stepTie" title="Tie (])">TIE</button>
+        </div>
+        <div class="row wrap step-tabs">
+          <div class="seg" id="laneSeg" role="group" aria-label="Lane"></div>
+          <div class="seg" id="pageSeg" role="group" aria-label="Page"></div>
+        </div>
+        <div class="grid" id="stepGrid" role="grid" aria-label="Steps"></div>
+        <p class="rec-status" id="stepStatus" aria-live="polite"></p>
+        <div class="fields step-fields">
+          <div class="field"><div class="lab">NOTE<b id="stNoteV"></b></div><input type="range" id="stNote" min="-1" max="127" aria-label="Note"></div>
+          <div class="field"><div class="lab">VELOCITY<b id="stVelV"></b></div><input type="range" id="stVel" min="1" max="127" aria-label="Velocity"></div>
+          <div class="field"><div class="lab">ACCENT / TIE</div><div class="seg"><button id="stAcc">ACCENT</button><button id="stTieT">TIE</button></div></div>
+          <div class="field"><div class="lab">TEMPO<b id="tempoV"></b></div><input type="range" id="tempo" min="40" max="300" aria-label="Tempo"></div>
+          <div class="field"><div class="lab">SWING<b id="swingV"></b></div><input type="range" id="swing" min="50" max="75" aria-label="Swing"></div>
+          <div class="field"><div class="lab">LENGTH<b id="lengthV"></b></div><input type="range" id="length" min="1" max="64" aria-label="Length"></div>
+        </div>
+        <div class="row wrap" id="lanePatchRow"></div>
+        <div class="row wrap">
+          <label class="mini">PATTERN SLOT <select id="patSlot"></select></label>
+          <button class="pill" id="patLoad">LOAD</button>
+          <button class="pill" id="patSave">SAVE</button>
+          <button class="pill" id="patExport">EXPORT</button>
+          <label class="pill file">IMPORT<input type="file" id="patImport" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="row wrap">
+          <label class="mini">COPY DEMO <select id="demoFrom"></select></label>
+          <label class="mini">TO SLOT <select id="demoTo"></select></label>
+          <button class="pill" id="demoCopy" title="Copy a demo pattern into your slot (over a kept one: press twice)">COPY DEMO TO SLOT</button>
+        </div>
+        <p class="hint">Four lanes, the Game Boy's four channels. AUTHENTIC: lane n plays channel n with the patch's settings.
+          POLY: lanes 1 to 3 play the patch you pick for each, lane 4 is drums (C kick, D snare, F# hat, A tom). Click a
+          step to move there, again to switch it on or off. ENTRY: the keys write notes and move on; Backspace rests,
+          ] ties. Space plays and stops.</p>
+      </div>
+    </section>
+
+    <section class="panel editor" aria-label="Patch editor">
+      <div class="tabs" id="tabs" role="tablist">
+        <button data-tab="ch1" class="on">CH1 PULSE</button>
+        <button data-tab="ch2">CH2 PULSE</button>
+        <button data-tab="ch3">CH3 WAVE</button>
+        <button data-tab="ch4">CH4 NOISE</button>
+        <button data-tab="mod">MOD</button>
+      </div>
+      <div id="editorBody"></div>
+      <div id="waveEditor" class="wave-editor" hidden>
+        <canvas id="waveCanvas" width="512" height="192" aria-label="Wave drawer"></canvas>
+        <div class="row wrap" id="wavePresets"></div>
+      </div>
+    </section>
+
+    <section class="panel library" aria-label="Patch library">
+      <h2>LIBRARY</h2>
+      <div class="row wrap">
+        <label class="mini grow">NAME <input type="text" id="patchName" maxlength="12" spellcheck="false"></label>
+        <button class="pill ab" id="savePatch">SAVE TO USER</button>
+      </div>
+      <div class="row wrap">
+        <button class="pill" id="exportBank">EXPORT BANK</button>
+        <button class="pill" id="exportPatch">EXPORT PATCH</button>
+        <label class="pill file">IMPORT JSON<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+        <button class="pill" id="deletePatch">DELETE USER PATCH</button>
+      </div>
+      <p class="hint" id="libMsg">User patches are kept in this browser. Export a bank to keep them safe.</p>
+      <details>
+        <summary>Patch bytes (64-byte firmware frame)</summary>
+        <code id="patchHex" class="hex"></code>
+      </details>
+    </section>
+
+    <footer>
+      <p>GB-1 by <a href="https://github.com/DjRaptorG">Amy (DjRaptorG)</a> for <a href="https://github.com/tsali">Rai</a></p>
+      <p><a href="install.html">Install GB-1 on an M-VAVE FM-1</a> (Chrome or Edge, over USB)</p>
+      <p class="hint">Emulated DMG APU, 4,194,304 Hz master clock, in an AudioWorklet. Not affiliated with Nintendo.</p>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="assertive" hidden></div>
+
+  <div class="start" id="start">
+    <button id="startBtn" class="start-btn">PRESS START</button>
+    <p>Tap to turn on the sound</p>
+  </div>
+
+  <script type="module" src="js/ui.js"></script>
+</body>
+</html>
