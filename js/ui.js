@@ -5,6 +5,8 @@ import { Recorder, EV, ST, Confirm } from './recorder.js';
 import { ChainPlayer, defaultChain, packChain, unpackChain, RP, CHAIN_MAX, slotName, slotKind, K_TAKE, K_PAT } from './chain.js';
 import * as DEMO from './demo.js';
 import * as SQ from './sequencer.js';
+import { patternToHugeSong, saveUGESong, exportHugeC, exportHugeASM } from './huge.js';
+import { HugeTransfer } from './huge-transfer.js';
 
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -461,7 +463,7 @@ let midiAccess = null, rpn = [127, 127], editorRefreshQueued = false;
 function onMidi(e) {
   const [st, d1 = 0, d2 = 0] = e.data;
   const type = st & 0xf0;
-  if (st === 0xbf && DEVICE_CCS.has(d1)) { deviceCC(d1, d2); return; }   // the FM-1 talking to the page
+  if (st === 0xbf && DEVICE_CCS.has(d1)) { if (hugeTransfer.handle(d1, d2)) return; deviceCC(d1, d2); return; }   // the FM-1 talking to the page
   if (type === 0x90 && d2 > 0) noteOn(d1, d2, 'midi');
   else if (type === 0x80 || (type === 0x90 && d2 === 0)) noteOff(d1, 'midi');
   else if (type === 0xe0) { recorder.input(nowMs(), EV.BEND, d1, d2); post({ type: 'bend', value: (((d2 << 7) | d1) - 8192) / 8192 }); }
@@ -486,14 +488,27 @@ function queueEditor() {
 // channel 1) play and edit this page; on channel 16 it says when its patch changed (3C), and the page reads that patch
 // (5D -> 37 + 64 bytes), so every edit made on the FM-1 shows here. README "Playing the web synth from the FM-1".
 const FM1_RE = /fm-1|gb-1/i;
-const DEVICE_CCS = new Set([0x1b, 0x1c, 0x1d, 0x1e, 0x28, 0x30, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3c, 0x3d, 0x3e, 0x3f, 0x4c, 0x4d, 0x56, 0x57, 0x6e,
+const DEVICE_CCS = new Set([0x1b, 0x1c, 0x1d, 0x1e, 0x28, 0x30, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3c, 0x3d, 0x3e, 0x3f, 0x4c, 0x4d, 0x56, 0x57, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x6e,
   0x08, 0x09, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a,
   0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27]);   // (0x08..0x27: 0.3's action reports, README "Confirmations")
 let fm1Out = null, autoPicked = false, devRx = null, devAsked = 0;
 function fm1Send(d1, d2) { if (fm1Out) try { fm1Out.send([0xbf, d1, d2 & 0x7f]); } catch (e) { /* unplugged */ } }
 function fm1Msg(t) { $('fm1Msg').textContent = t; }
+let hugeTimer = null;
+const hugeTransfer = new HugeTransfer({
+  send: (cc, value) => fm1Send(cc, value),
+  onStatus: (text) => fm1Msg(text),
+  onError: (error) => {
+    clearTimeout(hugeTimer); hugeTimer = null;
+    fm1Msg(error.message); toast('HUGE EXPORT FAILED'); chirp('ERROR');
+  },
+  onExport: (result) => {
+    clearTimeout(hugeTimer); hugeTimer = null;
+    downloadHuge(result.format, result.pattern, result.lanePatches, DRUMS, result.slot + 1, true);
+  },
+});
 function deviceCC(d1, d2) {
-  if (d1 === 0x3c || d1 === 0x28) {           // the FM-1's patch changed: read it (at most every 100 ms)
+  if ((d1 === 0x3c || d1 === 0x28) && !hugeTransfer.busy) {           // the FM-1's patch changed: read it (at most every 100 ms)
     const t = nowMs();
     if (t - devAsked > 100) { devAsked = t; fm1Send(0x5d, 0); }
   } else if (d1 === 0x37 || d1 === 0x30) devRx = { slot: d2, bytes: [], lo: 0, sum: 0, live: d1 === 0x37 };
@@ -1070,6 +1085,53 @@ $('patLoad').addEventListener('click', () => {
   try { pat = SQ.patternFromJSON(j); sq.cursor = 0; toast(`PATTERN ${n} LOADED`); chirp('LOADED'); patChanged(); pushLanePatches(); }
   catch (e) { toast(`PATTERN ${n} DAMAGED`); chirp('ERROR'); }
 });
+function downloadHuge(format, bytes, lanePatches, drumPatches, label, fromDevice) {
+  try {
+    const song = patternToHugeSong(bytes, lanePatches, drumPatches, { name: `FM1 PATTERN ${label}` });
+    const base = `fm1-pattern-${label}`, descriptor = base.replace(/-/g, '_');
+    let data, type, extension;
+    if (format === 'uge') { data = saveUGESong(song); type = 'application/octet-stream'; extension = 'uge'; }
+    else if (format === 'asm') { data = exportHugeASM(song, descriptor); type = 'text/plain;charset=utf-8'; extension = 'asm'; }
+    else { data = exportHugeC(song, descriptor); type = 'text/plain;charset=utf-8'; extension = 'c'; }
+    downloadBlob(`${base}.${extension}`, new Blob([data], { type }));
+    const warnings = song.huge.warnings;
+    toast(`${extension.toUpperCase()} EXPORTED: ${song.huge.actualBpm.toFixed(2)} BPM`);
+    fm1Msg(`${fromDevice ? 'FM-1' : 'Browser'} pattern ${label} exported${warnings.length ? `; ${warnings.length} compatibility warning${warnings.length === 1 ? '' : 's'}` : ''}. ${warnings[0] || ''}`);
+    if (window.gb1) window.gb1.lastHugeExport = { format, label, fromDevice, actualBpm: song.huge.actualBpm,
+      warnings, bytes: data.length, source: typeof data === 'string' ? data : null };
+  } catch (error) {
+    fm1Msg(error.message); toast('HUGE EXPORT FAILED'); chirp('ERROR');
+  }
+}
+function requestHuge(format) {
+  const value = $('patSlot').value;
+  if (hugeTransfer.busy) { toast('FM-1 EXPORT ALREADY RUNNING'); return; }
+  if (fm1Out) {
+    if (value[0] === 'D') { toast('FM-1 EXPORT: SELECT SAVED SLOT 1-8'); return; }
+    const slot = +value - 1;
+    if (!hugeTransfer.request(format, slot)) return;
+    hugeTimer = setTimeout(() => {
+      hugeTransfer.cancel(); hugeTimer = null;
+      fm1Msg('The FM-1 export timed out.'); toast('HUGE EXPORT FAILED'); chirp('ERROR');
+    }, 20000);
+    return;
+  }
+  try {
+    const bytes = SQ.sealPattern(pat), list = bankList();
+    const lanePatches = [0, 1, 2].map((lane) => {
+      const slot = SQ.laneSlot(bytes, lane);
+      if (slot === SQ.SLOT_PLAYING) return state.patch;
+      if (!list[slot]) throw new Error(`Browser patch slot ${slot + 1} is missing`);
+      return list[slot].p;
+    });
+    downloadHuge(format, bytes, lanePatches, DRUMS, value, false);
+  } catch (error) {
+    fm1Msg(error.message); toast('HUGE EXPORT FAILED'); chirp('ERROR');
+  }
+}
+$('hugeC').addEventListener('click', () => requestHuge('c'));
+$('hugeAsm').addEventListener('click', () => requestHuge('asm'));
+$('hugeUge').addEventListener('click', () => requestHuge('uge'));
 $('patExport').addEventListener('click', () => download(`gb1-pattern-${$('patSlot').value}.json`, SQ.patternToJSON(pat)));
 $('patImport').addEventListener('change', (e) => {
   const f = e.target.files[0];
@@ -1114,11 +1176,14 @@ function fm1Report(code, v) {
 
 // ------------------------------------------------------------------ library
 function msg(t) { $('libMsg').textContent = t; }
-function download(name, obj) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+function downloadBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function download(name, obj) {
+  downloadBlob(name, new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
 }
 const bankFile = (patches) => ({ format: 'gb1-bank', version: 1, patches: patches.map((p) => ({ ...p, bytes: [...packPatch(p)].map((b) => b.toString(16).padStart(2, '0')).join('') })) });
 function saveUser() {
@@ -1218,5 +1283,6 @@ window.gb1 = {
   midi: (...data) => onMidi({ data: Uint8Array.from(data) }),   // a MIDI message as if from a port (tests)
   patch: () => clone(state.patch),
   chain: chainPlayer, demoSong: () => $('demoSong').click(), seq: () => ({ mode: seqMode, ...sq, pattern: SQ.patternToJSON(pat) }), setSeqMode: (m) => setSeqMode(m, false),
+  hugeExport: requestHuge, hugeBusy: () => hugeTransfer.busy, lastHugeExport: null,
   lastToast: null, chirps: [], fm1Reports: [],
 };

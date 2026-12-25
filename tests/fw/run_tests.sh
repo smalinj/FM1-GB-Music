@@ -16,6 +16,10 @@ echo "== web recorder (tests/recorder.test.mjs)"
 node tests/recorder.test.mjs | tail -1
 echo "== web STEP, CHAIN, confirmations, chirps (tests/seq.test.mjs)"
 node tests/seq.test.mjs | tail -1
+echo "== STEP to hUGE conversion and UGE/C/ASM export (tests/huge.test.mjs)"
+node tests/huge.test.mjs
+echo "== FM-1 pattern and patch transfer (tests/huge-transfer.test.mjs)"
+node tests/huge-transfer.test.mjs
 echo "== web installer (tests/install.test.mjs)"
 node tests/install.test.mjs | tail -1
 echo "== C core and driver (tests/fw/apu_test.c)"
