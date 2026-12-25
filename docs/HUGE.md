@@ -16,6 +16,8 @@ Le séquenceur STEP du FM-1 est exporté comme **données de tracker**, pas comm
 
 Les anciens fichiers UGE v0 à v5 ne sont pas produits. Il faut utiliser une version qui accepte UGE v6.
 
+Pour installer le firmware 0.4 et suivre la procédure bouton par bouton, voir **[FM-1 : enregistrer une boucle et l’exporter](FM1-QUICKSTART.md)**.
+
 ## Depuis le FM-1
 
 1. Sur le FM-1, ouvrir **STEP**, créer la boucle sur les quatre lanes, puis **PATTERN** et **SAVE** dans un slot 1 à 8.
@@ -108,4 +110,4 @@ Les tests Node vérifient les notes, vélocités, silences, liaisons, tempo, swi
 
 Le C généré passe une vérification syntaxique avec le header hUGEDriver 6.1.3. Surtout, le vrai `loadUGESong` puis `saveUGESong` de GB Studio 4.3.3 ont été exécutés sur un export : le round-trip est **identique octet par octet**. L'ouverture dans l'application GB Studio et l'écoute restent à valider. L'assemblage RGBDS n'a pas été exécuté : le téléchargement du binaire a été refusé par GitHub avec `release not found`.
 
-La base GB-1 a été signalée fonctionnelle sur un FM-1. Le nouveau protocole de dump et les exports hUGE doivent encore être validés sur ce matériel, ainsi que la lecture dans hUGETracker. Pillow et le toolchain JieLi/AC79 ne sont pas présents dans le sandbox : aucun nouveau package firmware n'a été construit ici.
+La base GB-1 a été signalée fonctionnelle sur un FM-1. Le package **GB-1 0.4** a été construit dans `firmware/releases/gb1-0.4.fwsc` : 610 139 octets, SHA-256 `c5d904c1fe0a750583f1a3729e6441e032ed840bac5d5cb9a9828a92f9e66729`. Deux builds successifs produisent le même hash, et le package contient bien le nouvel executable et le loader. Son installation, le nouveau protocole de dump et les exports hUGE doivent encore être validés sur le matériel, ainsi que la lecture dans hUGETracker.
