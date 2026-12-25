@@ -329,13 +329,13 @@ typedef struct { uint32_t magic, ver, len, crc; } store_head_t;
 
 #ifdef GB1_HOST                                 /* host: the flash as a RAM array (one run) */
 static uint8_t host_flash[CHAIN_AT + CHAIN_LEN - STORE_AT];
-static int store_erase(uint32_t off) { uint32_t i; for (i = 0; i < 0x1000u; i++) host_flash[off - STORE_AT + i] = 0xFF; return 0; }
-static int store_write(uint32_t off, const void *p, uint32_t n) { const uint8_t *b = p; while (n--) host_flash[off++ - STORE_AT] &= *b++; return 0; }
-static int store_read(uint32_t off, void *p, uint32_t n) { uint8_t *b = p; while (n--) *b++ = host_flash[off++ - STORE_AT]; return 0; }
+static int store_erase(uint32_t off) { uint32_t i; if (!flash_ok) return -1; for (i = 0; i < 0x1000u; i++) host_flash[off - STORE_AT + i] = 0xFF; return 0; }
+static int store_write(uint32_t off, const void *p, uint32_t n) { const uint8_t *b = p; if (!flash_ok) return -1; while (n--) host_flash[off++ - STORE_AT] &= *b++; return 0; }
+static int store_read(uint32_t off, void *p, uint32_t n) { uint8_t *b = p; if (!flash_ok) return -1; while (n--) *b++ = host_flash[off++ - STORE_AT]; return 0; }
 #else
-static int store_erase(uint32_t off) { uint32_t took; return fl_erase4k(off, &took); }
-static int store_write(uint32_t off, const void *p, uint32_t n) { return fl_write(off, p, n); }
-static int store_read(uint32_t off, void *p, uint32_t n) { return st_read(off, p, n); }
+static int store_erase(uint32_t off) { uint32_t took; if (!flash_ok) return -1; return fl_erase4k(off, &took); }
+static int store_write(uint32_t off, const void *p, uint32_t n) { if (!flash_ok) return -1; return fl_write(off, p, n); }
+static int store_read(uint32_t off, void *p, uint32_t n) { if (!flash_ok) return -1; return st_read(off, p, n); }
 #endif
 
 static uint32_t crc(const void *p, uint32_t n)

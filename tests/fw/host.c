@@ -14,6 +14,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../../firmware/hal/gb1_flash_compat.h"
+
+static uint8_t flash_ok = 1;
 
 #ifndef APP_NAME
 #define APP_NAME "GB-1"
@@ -60,12 +63,13 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 static uint8_t host_store[256 + 4];
 static int settings_load(void *p, uint32_t n)
 {
-    if (host_store[0] != 1 || n > 256u) return -1;
+    if (!flash_ok || host_store[0] != 1 || n > 256u) return -1;
     memcpy(p, host_store + 4, n);
     return 0;
 }
 static int settings_save(const void *p, uint32_t n)
 {
+    if (!flash_ok || n > 256u) return -1;
     host_store[0] = 1;
     memcpy(host_store + 4, p, n);
     printf("%6u ms  settings saved (%u B)\n", fm1_ms, n);
@@ -229,6 +233,8 @@ static void platform_poll(void)                 /* one call = one millisecond */
 
 int main(int argc, char **argv)
 {
+    const char *jedec = getenv("GB1_FLASH_ID");
+    if (jedec) flash_ok = gb1_flash_supported((uint32_t)strtoul(jedec, NULL, 0));
     if (argc > 1) host_out = argv[1];
     if (argc > 2) read_script(argv[2]);
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);

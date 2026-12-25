@@ -12,6 +12,10 @@ Base de travail pour un firmware M-VAVE FM-1 inspiré de la Game Boy, avec à te
 
 GB-1 fournit déjà l’émulation de la puce sonore DMG, un séquenceur quatre canaux, des patterns et chains, ainsi que des entrées/sorties MIDI USB. L’export de fichiers Standard MIDI File (`.mid`) reste à implémenter.
 
+## Compatibilité des puces flash
+
+Les puces flash usine Puya P25Q80 (`0x856014`) et UC25HQ80 (`0xB36014`), toutes deux de 1 MiB, sont prises en charge comme dans Felucca. Une puce inconnue force le fonctionnement en RAM et le refus des accès persistants. Voir [docs/FLASH.md](docs/FLASH.md) pour la politique exacte et ses limites.
+
 ## Licence
 
 Le projet est dérivé de GB-1 et distribué sous **GPL-3.0-only**. Voir [LICENSE](LICENSE) et [LICENSING.md](LICENSING.md). Les composants tiers conservent leurs licences respectives.

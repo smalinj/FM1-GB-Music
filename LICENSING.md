@@ -40,3 +40,10 @@ owner's own risk, and its authors accept no responsibility for damaged or unusab
 
 "Game Boy" is a trademark of Nintendo. "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments;
 "M-VAVE" and "FM-1" belong to their owners. GB-1 is not made or endorsed by any of them.
+
+## FM1-GB-Music changes
+
+The flash compatibility policy and its tests (`firmware/hal/gb1_flash_compat.h`, `tests/fw/flash_compat_test.c`,
+`tests/fw/flash_compat_test.py`, and `docs/FLASH.md`) are distributed under GPL-3.0-only, like GB-1. Changes to
+`firmware/hal/fm1_flash.h`, `firmware/src/gb1.c`, `tests/fw/host.c`, and `tests/fw/run_tests.sh` retain their
+existing copyright and license notices.
