@@ -874,6 +874,7 @@ static void tk_in(uint32_t type, uint32_t a, uint32_t b);
 static void tk_init(void);
 static int patch_cc(uint32_t cc) { return cc == 5u || cc == 10u || (cc >= 70u && cc <= 84u); }
 static void sq_key(uint32_t note, uint32_t vel);   /* STEP entry (gb1_step.c): a note played is written to the step */
+static void sq_pattern_send(uint32_t s);
 static void sq_init(void);
 static void chain_init(void);
 
@@ -1008,6 +1009,9 @@ static int page_cc(uint32_t cc, uint32_t v)     /* 1: a channel 16 CC that was t
         if (v < NSLOT) memset(lib[v], 0, PATCH_BYTES);
         out16(0x3D, v);
         dirty = BANDS_ALL;
+        return 1;
+    case 0x5F:
+        sq_pattern_send(v);
         return 1;
     case 0x4E: {                                /* the library and the settings to flash: 6E 4E at once, 4D the outcome */
         uint32_t r;

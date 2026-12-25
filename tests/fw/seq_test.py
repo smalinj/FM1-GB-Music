@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,6 +70,32 @@ def reports(out):
 
 def chirps(out):
     return [(int(t), n) for t, n in re.findall(r"^\s*(\d+) ms  chirp (\w+)", out, re.M)]
+
+
+def pattern_dumps(out):
+    messages = [(int(c), int(v)) for c, v in re.findall(r"MIDI out BF (\d+) (\d+)", out)]
+    dumps, i = [], 0
+    while i < len(messages):
+        c, slot = messages[i]
+        if c == 0x61:
+            dumps.append((slot, None))
+            i += 1
+            continue
+        if c != 0x60:
+            i += 1
+            continue
+        data = []
+        i += 1
+        while i + 1 < len(messages) and messages[i][0] == 0x62 and messages[i + 1][0] == 0x63:
+            data.append(messages[i][1] | messages[i + 1][1] << 7)
+            i += 2
+        if i + 1 >= len(messages) or messages[i][0] != 0x64 or messages[i + 1][0] != 0x65:
+            raise AssertionError("damaged pattern dump framing")
+        checksum = messages[i][1] | messages[i + 1][1] << 7
+        assert checksum == sum(data) & 0x3FFF
+        dumps.append((slot, data))
+        i += 2
+    return dumps
 
 
 def says(out):
@@ -325,6 +352,20 @@ def step_tests():
           re.search(r"1350 ms  pattern loaded from slot 3: 16 steps, 97 BPM", out) is not None, re.findall(r".*pattern.*", out))
     check("a damaged pattern is refused (24 3, PATTERN 3 DAMAGED)", re.search(r"1450 ms  pattern slot 3 refused", out) is not None and
           "PATTERN 3 DAMAGED" in [x for _, x in says(out)], says(out))
+
+    out = run(enter + ["800 btn 11", "850 enc 2 -23", "900 enc 5 2", "950 btn 9",
+                       "1000 midi 0xBF 95 2", "1100 midi 0xBF 95 0",
+                       "1150 midi 0xBF 75 2", "1200 midi 0xBF 95 2"], "patdump", 1400)
+    dumps = pattern_dumps(out)
+    expected = bytearray(528)
+    expected[:12] = b"GB1P\x01\x10\x61\x00\x32\xFF\xFF\xFF"
+    for i in range(16):
+        expected[16 + i * 2:18 + i * 2] = bytes((60 + i % 3, 100))
+    expected[12:16] = zlib.crc32(expected).to_bytes(4, "little")
+    check("channel 16 CC 5F reads all 528 pattern bytes with their framing checksum and CRC",
+          len(dumps) == 3 and dumps[0] == (2, list(expected)), [(s, None if d is None else len(d)) for s, d in dumps])
+    check("an empty pattern slot is refused without a dump", len(dumps) == 3 and dumps[1] == (0, None), dumps)
+    check("a damaged pattern slot is refused without a dump", len(dumps) == 3 and dumps[2] == (2, None), dumps)
 
 
 def song_tests():
