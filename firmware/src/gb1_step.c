@@ -443,6 +443,24 @@ static int sq_load(uint32_t s)                  /* 0 loaded; -1 nothing whole th
     return 0;
 }
 
+static void sq_pattern_send(uint32_t s)
+{
+    uint32_t k, sum = 0;
+    if (s >= PAT_SLOTS || store_read(PAT_AT + s * PAT_SLOT_LEN, pat_io, PAT_BYTES) || !pat_ok(pat_io)) {
+        out16(0x61, s);
+        return;
+    }
+    out16(0x60, s);
+    for (k = 0; k < PAT_BYTES; k++) {
+        out16(0x62, pat_io[k]);
+        out16(0x63, pat_io[k] >> 7);
+        sum += pat_io[k];
+    }
+    sum &= 0x3FFFu;
+    out16(0x64, sum);
+    out16(0x65, sum >> 7);
+}
+
 static void find_drum(gbp_t *p, const char *name)
 {
     uint32_t i, n = 0;

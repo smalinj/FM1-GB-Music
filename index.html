@@ -179,8 +179,13 @@
           <label class="mini">PATTERN SLOT <select id="patSlot"></select></label>
           <button class="pill" id="patLoad">LOAD</button>
           <button class="pill" id="patSave">SAVE</button>
-          <button class="pill" id="patExport">EXPORT</button>
+          <button class="pill" id="patExport">JSON</button>
           <label class="pill file">IMPORT<input type="file" id="patImport" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="row wrap">
+          <button class="pill" id="hugeC">GBDK C</button>
+          <button class="pill" id="hugeAsm">RGBDS ASM</button>
+          <button class="pill" id="hugeUge">GB STUDIO UGE</button>
         </div>
         <div class="row wrap">
           <label class="mini">COPY DEMO <select id="demoFrom"></select></label>
@@ -190,7 +195,9 @@
         <p class="hint">Four lanes, the Game Boy's four channels. AUTHENTIC: lane n plays channel n with the patch's settings.
           POLY: lanes 1 to 3 play the patch you pick for each, lane 4 is drums (C kick, D snare, F# hat, A tom). Click a
           step to move there, again to switch it on or off. ENTRY: the keys write notes and move on; Backspace rests,
-          ] ties. Space plays and stops.</p>
+          ] ties. Space plays and stops. GBDK/RGBDS/GB Studio exports use hUGETracker v6 and hUGEDriver. With an FM-1
+          connected, save the pattern in slot 1-8 on the device first: the exporter reads that slot and its patches.
+          Without a device, it exports the browser pattern instead.</p>
       </div>
     </section>
 

@@ -117,6 +117,9 @@ check('... and verifies', (await verifyPackage(prevBytes, PACKAGES.gb1prev)).pro
 const prev2 = file(PACKAGES.gb1prev2.file);
 check(`and ${PACKAGES.gb1prev2.name} too, pinned and verified`, hex(prev2) === PACKAGES.gb1prev2.sha256 &&
   (await verifyPackage(prev2, PACKAGES.gb1prev2)).product === 'FM-1_935');
+const prev3 = file(PACKAGES.gb1prev3.file);
+check(`and ${PACKAGES.gb1prev3.name} remains available`, hex(prev3) === PACKAGES.gb1prev3.sha256 &&
+  (await verifyPackage(prev3, PACKAGES.gb1prev3)).product === 'FM-1_935');
 const st = await verifyPackage(stBytes, PACKAGES.stock);
 check('verifyPackage accepts stock V15', st.product === 'FM-1_015');
 const bad = gbBytes.slice(); bad[5000] ^= 1;

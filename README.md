@@ -1,6 +1,6 @@
 # FM1-GB-Music
 
-Base de travail pour un firmware M-VAVE FM-1 inspiré de la Game Boy, avec à terme l’export MIDI.
+Firmware M-VAVE FM-1 inspiré de la Game Boy, avec création de boucles quatre canaux et export direct vers GBDK, RGBDS et GB Studio.
 
 ## Origine
 
@@ -10,7 +10,15 @@ Base de travail pour un firmware M-VAVE FM-1 inspiré de la Game Boy, avec à te
 - La documentation amont est conservée dans [UPSTREAM.md](UPSTREAM.md).
 - Seuls les fichiers ont été importés : l’historique Git amont n’est pas conservé et aucun remote `upstream` n’est configuré.
 
-GB-1 fournit déjà l’émulation de la puce sonore DMG, un séquenceur quatre canaux, des patterns et chains, ainsi que des entrées/sorties MIDI USB. L’export de fichiers Standard MIDI File (`.mid`) reste à implémenter.
+GB-1 fournit l’émulation de la puce sonore DMG, un séquenceur quatre canaux, des patterns et chains, ainsi que des entrées/sorties MIDI USB. Le mode STEP exporte maintenant un pattern sauvegardé sur le FM-1 vers hUGE : source C pour GBDK, source ASM pour RGBDS et `.uge` v6 pour GB Studio, sans ressaisie dans hUGETracker ni fichier MIDI intermédiaire. Voir [docs/HUGE.md](docs/HUGE.md) pour le workflow, les versions cibles, l’intégration et les limites de conversion.
+
+## Installer et exporter sur FM-1
+
+Le package **GB-1 0.4** est fourni dans `firmware/releases/gb1-0.4.fwsc` et proposé par [l’installateur web](install.html). Le tutoriel **[SAVE → USB → Export](docs/FM1-QUICKSTART.md)** explique l’installation, la sauvegarde d’une boucle avec les boutons du FM-1 et sa récupération dans Chrome. La version 0.4 est vérifiée sur ordinateur ; son installation et le dump de pattern restent à valider sur le matériel.
+
+## Tests et compilation CI
+
+Le workflow **Firmware CI** exécute les tests et compile le firmware sur GitHub Actions. Le `.fwsc`, les binaires, les logs et leurs empreintes SHA-256 sont téléchargeables dans les artefacts du run. Voir **[récupérer un build CI](docs/CI.md)**.
 
 ## Compatibilité des puces flash
 

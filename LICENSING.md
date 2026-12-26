@@ -29,7 +29,32 @@ GB-1, under GPL-3.0. It is not the Tetris arrangement.
 | --- | --- | --- |
 | Press Start 2P by CodeMan38 (The Press Start 2P Project Authors), rendered into `firmware/gen/felucca_font.h` by `tools/gen_font.py` | SIL OFL 1.1 | `assets/fonts/PressStart2P-OFL.txt` |
 | M-VAVE FM-1 V15 recovery image `firmware/stock/FM-1_015.fwsc`, unmodified, from [m-vave/fm1_open](https://github.com/m-vave/fm1_open) (commit 4c7496d). Not part of GB-1 and not under its GPL; offered by the install page as "Restore stock M-VAVE V15" | Apache-2.0, Copyright 珠海笙科智能科技有限公司 (M-VAVE) | `firmware/stock/LICENSE-Apache-2.0.txt`, `firmware/stock/README.md` |
-| JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
+| JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no standalone SDK files are versioned. CI recovers them temporarily from the existing GB-1 package with `tools/extract_sdk.py` and verifies their hashes | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
+| UGE v6 serialization and C/ASM data-layout compatibility in `js/huge.js`, adapted from GB Studio's `saveUGESong` and hUGETracker/hUGEDriver's public-domain format and code generator | MIT for GB Studio; public domain for hUGETracker/hUGEDriver | <https://github.com/chrismaltby/gb-studio>, <https://github.com/SuperDisk/hUGETracker>, <https://github.com/SuperDisk/hUGEDriver> |
+
+### GB Studio MIT notice
+
+Copyright (c) 2019-2026 Chris Maltby
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+hUGETracker and hUGEDriver are dedicated to the public domain by their authors.
 
 ## No warranty
 
@@ -44,6 +69,9 @@ owner's own risk, and its authors accept no responsibility for damaged or unusab
 ## FM1-GB-Music changes
 
 The flash compatibility policy and its tests (`firmware/hal/gb1_flash_compat.h`, `tests/fw/flash_compat_test.c`,
-`tests/fw/flash_compat_test.py`, and `docs/FLASH.md`) are distributed under GPL-3.0-only, like GB-1. Changes to
-`firmware/hal/fm1_flash.h`, `firmware/src/gb1.c`, `tests/fw/host.c`, and `tests/fw/run_tests.sh` retain their
-existing copyright and license notices.
+`tests/fw/flash_compat_test.py`, and `docs/FLASH.md`) are distributed under GPL-3.0-only, like GB-1. The STEP/hUGE
+converter, FM-1 transfer state machine, their tests and `docs/HUGE.md` (`js/huge.js`, `js/huge-transfer.js`,
+`tests/huge.test.mjs`, `tests/huge-transfer.test.mjs`) are also distributed under GPL-3.0-only, with the third-party
+notices above. Changes to `firmware/hal/fm1_flash.h`, `firmware/src/gb1.c`, `firmware/src/gb1_step.c`,
+`tests/fw/host.c`, `tests/fw/seq_test.py`, and `tests/fw/run_tests.sh` retain their existing copyright and license
+notices.
