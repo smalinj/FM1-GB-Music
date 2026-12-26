@@ -31,6 +31,8 @@ echo "== flash compatibility (JEDEC IDs and persistent-save policy)"
 cc -O2 -Wall -Werror -o build/host/flash_compat_test tests/fw/flash_compat_test.c
 build/host/flash_compat_test
 python3 tests/fw/flash_compat_test.py
+echo "== SDK recovery for reproducible CI builds"
+python3 tests/fw/extract_sdk_test.py
 echo "== page protocol (tests/fw/library_test.py)"
 python3 tests/fw/library_test.py
 echo "== take recorder and MIDI out (tests/fw/take_test.py)"

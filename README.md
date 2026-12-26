@@ -16,6 +16,10 @@ GB-1 fournit l’émulation de la puce sonore DMG, un séquenceur quatre canaux,
 
 Le package **GB-1 0.4** est fourni dans `firmware/releases/gb1-0.4.fwsc` et proposé par [l’installateur web](install.html). Le tutoriel **[SAVE → USB → Export](docs/FM1-QUICKSTART.md)** explique l’installation, la sauvegarde d’une boucle avec les boutons du FM-1 et sa récupération dans Chrome. La version 0.4 est vérifiée sur ordinateur ; son installation et le dump de pattern restent à valider sur le matériel.
 
+## Tests et compilation CI
+
+Le workflow **Firmware CI** exécute les tests et compile le firmware sur GitHub Actions. Le `.fwsc`, les binaires, les logs et leurs empreintes SHA-256 sont téléchargeables dans les artefacts du run. Voir **[récupérer un build CI](docs/CI.md)**.
+
 ## Compatibilité des puces flash
 
 Les puces flash usine Puya P25Q80 (`0x856014`) et UC25HQ80 (`0xB36014`), toutes deux de 1 MiB, sont prises en charge comme dans Felucca. Une puce inconnue force le fonctionnement en RAM et le refus des accès persistants. Voir [docs/FLASH.md](docs/FLASH.md) pour la politique exacte et ses limites.

@@ -29,7 +29,7 @@ GB-1, under GPL-3.0. It is not the Tetris arrangement.
 | --- | --- | --- |
 | Press Start 2P by CodeMan38 (The Press Start 2P Project Authors), rendered into `firmware/gen/felucca_font.h` by `tools/gen_font.py` | SIL OFL 1.1 | `assets/fonts/PressStart2P-OFL.txt` |
 | M-VAVE FM-1 V15 recovery image `firmware/stock/FM-1_015.fwsc`, unmodified, from [m-vave/fm1_open](https://github.com/m-vave/fm1_open) (commit 4c7496d). Not part of GB-1 and not under its GPL; offered by the install page as "Restore stock M-VAVE V15" | Apache-2.0, Copyright 珠海笙科智能科技有限公司 (M-VAVE) | `firmware/stock/LICENSE-Apache-2.0.txt`, `firmware/stock/README.md` |
-| JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
+| JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no standalone SDK files are versioned. CI recovers them temporarily from the existing GB-1 package with `tools/extract_sdk.py` and verifies their hashes | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 | UGE v6 serialization and C/ASM data-layout compatibility in `js/huge.js`, adapted from GB Studio's `saveUGESong` and hUGETracker/hUGEDriver's public-domain format and code generator | MIT for GB Studio; public domain for hUGETracker/hUGEDriver | <https://github.com/chrismaltby/gb-studio>, <https://github.com/SuperDisk/hUGETracker>, <https://github.com/SuperDisk/hUGEDriver> |
 
 ### GB Studio MIT notice
